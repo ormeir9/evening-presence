@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="נוכחות ערב">
+  <meta name="theme-color" content="#0f172a">
+  <title>נוכחות ערב</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Heebo", sans-serif;
+      background: #0b1120;
+      color: #f1f5f9;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px calc(32px + env(safe-area-inset-bottom));
+      background: radial-gradient(circle at top right, #1e293b, #0f172a 55%, #090d16);
+    }
+    main { width: min(100%, 440px); margin: 0 auto; }
+    header { margin: 4px 0 20px; }
+    .date { margin: 0 0 4px; color: #fcd34d; font-size: 13px; }
+    h1 { margin: 0; font-size: 27px; }
+    .card {
+      margin-bottom: 14px;
+      padding: 18px;
+      border: 1px solid #334155aa;
+      border-radius: 20px;
+      background: #1e293bba;
+      box-shadow: 0 12px 32px #02061730;
+      backdrop-filter: blur(12px);
+    }
+    h2 { margin: 0 0 6px; font-size: 16px; }
+    .hint { margin: 0 0 14px; color: #94a3b8; font-size: 13px; line-height: 1.6; }
+    .moods, .answers { display: grid; gap: 9px; }
+    .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .choice { position: relative; }
+    .choice input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .choice label {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      background: #0f172a99;
+      color: #cbd5e1;
+      font-size: 13px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .choice input:checked + label {
+      border-color: #fbbf24;
+      background: #f59e0b26;
+      color: #fde68a;
+    }
+    .choice input:focus-visible + label { outline: 2px solid #fbbf24; outline-offset: 2px; }
+    .answers .choice input:checked + label { border-color: #34d399; color: #a7f3d0; }
+    .answers .choice:last-child input:checked + label { border-color: #fb7185; color: #fecdd3; }
+    label.field-label { display: block; margin: 0 0 7px; color: #e2e8f0; font-size: 13px; font-weight: 600; }
+    textarea, input[type="date"] {
+      width: 100%;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      background: #0f172acc;
+      color: #f1f5f9;
+      font: inherit;
+      font-size: 14px;
+    }
+    input[type="date"] { min-height: 44px; padding: 8px 11px; margin-bottom: 14px; }
+    textarea { min-height: 96px; padding: 11px; resize: vertical; line-height: 1.6; }
+    textarea::placeholder { color: #64748b; }
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:active { transform: scale(.98); }
+    .save { width: 100%; margin-top: 12px; background: #059669; color: white; }
+    .save:hover { background: #10b981; }
+    .summary { color: #94a3b8; font-size: 13px; }
+    .summary strong { color: #6ee7b7; }
+    .entry {
+      padding: 12px 0;
+      border-top: 1px solid #334155;
+    }
+    .entry:first-child { border-top: 0; }
+    .entry-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .entry-date { color: #e2e8f0; font-size: 13px; font-weight: 600; }
+    .badge { font-size: 12px; font-weight: 700; }
+    .badge.yes { color: #6ee7b7; }
+    .badge.no { color: #fda4af; }
+    .entry-mood, .entry-note { margin: 5px 0 0; color: #cbd5e1; font-size: 12px; line-height: 1.6; }
+    .empty { margin: 10px 0 0; color: #94a3b8; font-size: 13px; text-align: center; }
+    #toast { min-height: 18px; margin-top: 10px; color: #6ee7b7; font-size: 13px; text-align: center; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="date" id="todayLabel"></p>
+      <h1>נוכחות ערב</h1>
+    </header>
+
+    <form id="checkinForm">
+      <section class="card">
+        <h2>איפה הראש והגוף שלך עכשיו?</h2>
+        <p class="hint">בחר את מה שהכי קרוב לרגע הזה.</p>
+        <div class="moods">
+          <div class="choice"><input id="mood-tense" type="radio" name="mood" value="עמוס ומתוח"><label for="mood-tense">עמוס ומתוח</label></div>
+          <div class="choice"><input id="mood-defensive" type="radio" name="mood" value="במגננה / לחוץ"><label for="mood-defensive">במגננה / לחוץ</label></div>
+          <div class="choice"><input id="mood-tired" type="radio" name="mood" value="עייף / מרוקן"><label for="mood-tired">עייף / מרוקן</label></div>
+          <div class="choice"><input id="mood-autopilot" type="radio" name="mood" value="במצב אוטומט"><label for="mood-autopilot">במצב אוטומט</label></div>
+          <div class="choice"><input id="mood-calm" type="radio" name="mood" value="רגוע ונוכח"><label for="mood-calm">רגוע ונוכח</label></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>השאלה של 19:00</h2>
+        <p class="hint">האם הספקת את מה שרצית בעבודה ואתה יכול לקחת טיים אוף ולא להתעסק בעבודה מעכשיו?</p>
+        <div class="answers">
+          <div class="choice"><input id="answer-yes" type="radio" name="answer" value="yes"><label for="answer-yes">כן, יצאתי</label></div>
+          <div class="choice"><input id="answer-no" type="radio" name="answer" value="no"><label for="answer-no">לא, ממשיך</label></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <label class="field-label" for="entryDate">תאריך</label>
+        <input id="entryDate" name="date" type="date" required>
+        <label class="field-label" for="note">משפט קצר על היום</label>
+        <textarea id="note" name="note" placeholder="רגע אוטומטי מול בחירה, או משהו שתרצה לזכור..."></textarea>
+        <button class="save" type="submit">שמור ליומן</button>
+        <div id="toast" role="status" aria-live="polite"></div>
+      </section>
+    </form>
+
+    <section class="card" aria-labelledby="historyTitle">
+      <h2 id="historyTitle">היסטוריית צ׳ק-אין</h2>
+      <p class="summary" id="summary"></p>
+      <div id="history"></div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const STORAGE_KEY = 'or_evening_presence_v1';
+      const form = document.getElementById('checkinForm');
+      const dateInput = document.getElementById('entryDate');
+      const toast = document.getElementById('toast');
+      let entries = [];
+
+      function localDateString(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function readEntries() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          return Array.isArray(stored.entries) ? stored.entries : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function render() {
+        const history = document.getElementById('history');
+        const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+        const yes = entries.filter(entry => entry.answer === 'yes').length;
+        const no = entries.filter(entry => entry.answer === 'no').length;
+        document.getElementById('summary').innerHTML = `<strong>${yes}</strong> ערבי נוכחות · <span style="color:#fda4af">${no}</span> ערבים של עבודה`;
+        history.replaceChildren();
+
+        if (!sorted.length) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = 'עדיין אין רישומים.';
+          history.appendChild(empty);
+          return;
+        }
+
+        sorted.slice(0, 20).forEach(entry => {
+          const item = document.createElement('article');
+          item.className = 'entry';
+          const head = document.createElement('div');
+          head.className = 'entry-head';
+          const date = document.createElement('span');
+          date.className = 'entry-date';
+          date.textContent = new Date(`${entry.date}T12:00:00`).toLocaleDateString('he-IL', {
+            weekday: 'long', day: 'numeric', month: 'long'
+          });
+          const badge = document.createElement('span');
+          badge.className = `badge ${entry.answer === 'yes' ? 'yes' : 'no'}`;
+          badge.textContent = entry.answer === 'yes' ? 'כן, יצאתי' : 'לא, המשכתי';
+          head.append(date, badge);
+          item.appendChild(head);
+          if (entry.mood) {
+            const mood = document.createElement('p');
+            mood.className = 'entry-mood';
+            mood.textContent = entry.mood;
+            item.appendChild(mood);
+          }
+          if (entry.note) {
+            const note = document.createElement('p');
+            note.className = 'entry-note';
+            note.textContent = entry.note;
+            item.appendChild(note);
+          }
+          history.appendChild(item);
+        });
+      }
+
+      document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('he-IL', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+      dateInput.value = localDateString();
+      entries = readEntries();
+
+      const todayEntry = entries.find(entry => entry.date === dateInput.value);
+      if (todayEntry) {
+        const answer = document.querySelector(`input[name="answer"][value="${todayEntry.answer}"]`);
+        const mood = [...document.querySelectorAll('input[name="mood"]')].find(input => input.value === todayEntry.mood);
+        if (answer) answer.checked = true;
+        if (mood) mood.checked = true;
+        document.getElementById('note').value = todayEntry.note || '';
+      }
+
+      dateInput.addEventListener('change', () => {
+        const entry = entries.find(item => item.date === dateInput.value);
+        document.querySelectorAll('input[name="answer"], input[name="mood"]').forEach(input => { input.checked = false; });
+        document.getElementById('note').value = entry?.note || '';
+        if (entry) {
+          const answer = document.querySelector(`input[name="answer"][value="${entry.answer}"]`);
+          const mood = [...document.querySelectorAll('input[name="mood"]')].find(input => input.value === entry.mood);
+          if (answer) answer.checked = true;
+          if (mood) mood.checked = true;
+        }
+      });
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const answer = form.querySelector('input[name="answer"]:checked');
+        if (!answer) {
+          toast.textContent = 'בחר קודם ״כן״ או ״לא״.';
+          return;
+        }
+        const mood = form.querySelector('input[name="mood"]:checked');
+        const entry = {
+          id: dateInput.value,
+          date: dateInput.value,
+          answer: answer.value,
+          mood: mood ? mood.value : '',
+          note: document.getElementById('note').value.trim()
+        };
+        entries = entries.filter(item => item.date !== entry.date);
+        entries.push(entry);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ entries, customTools: [] }));
+          toast.textContent = 'נשמר ביומן הערב.';
+          render();
+        } catch {
+          toast.textContent = 'לא ניתן לשמור במכשיר הזה. בדוק שהאחסון בדפדפן זמין.';
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
